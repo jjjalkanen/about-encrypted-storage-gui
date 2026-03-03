@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storage Encryption</title>
+  <style>
+    :root {
+      --page-bg: #f0f0f4;
+      --card-bg: #ffffff;
+      --border-color: #cfcfd8;
+      --accent: #0060df;
+      --accent-hover: #003eaa;
+      --text-primary: #15141a;
+      --text-secondary: #5b5b66;
+      --success: #058b00;
+      --warning: #c45a00;
+      --disabled-bg: #f0f0f4;
+      --disabled-text: #8f8f9d;
+      --level-selected-bg: #edf5ff;
+      --level-selected-border: #0060df;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--page-bg);
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    .page-header {
+      margin-bottom: 32px;
+    }
+
+    .page-header h1 {
+      font-size: 28px;
+      font-weight: 300;
+      margin-bottom: 4px;
+    }
+
+    .page-header p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 17px;
+      font-weight: 600;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Profile Table */
+    .profile-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .profile-table th {
+      text-align: left;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-bottom: 2px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .profile-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    .profile-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .profile-table tr:hover {
+      background: var(--disabled-bg);
+    }
+
+    .profile-table input[type="radio"] {
+      margin-right: 8px;
+      accent-color: var(--accent);
+    }
+
+    .profile-table label {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-badge.encrypted {
+      background: #e4f4e4;
+      color: var(--success);
+    }
+
+    .status-badge.not-encrypted {
+      background: #f4e4e4;
+      color: #c50042;
+    }
+
+    .active-levels {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Encryption Status Section */
+    #encryption-status {
+      display: none;
+    }
+
+    #encryption-status.visible {
+      display: block;
+    }
+
+    .status-detail {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .status-detail strong {
+      color: var(--text-primary);
+    }
+
+    /* Level Options */
+    .levels-container {
+      display: grid;
+      gap: 12px;
+    }
+
+    .level-option {
+      border: 2px solid var(--border-color);
+      border-radius: 4px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .level-option:hover:not(.disabled) {
+      border-color: var(--accent);
+    }
+
+    .level-option.selected {
+      border-color: var(--level-selected-border);
+      background: var(--level-selected-bg);
+    }
+
+    .level-option.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: var(--disabled-bg);
+    }
+
+    .level-option input[type="checkbox"] {
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .level-option .level-info {
+      flex: 1;
+    }
+
+    .level-option .level-name {
+      font-weight: 600;
+      font-size: 14px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .level-option .level-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .level-option .level-warning {
+      font-size: 12px;
+      color: var(--warning);
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* Auth Method & Recovery Options (reuse level-option pattern) */
+    .auth-method-option,
+    .recovery-option {
+      border: 2px solid var(--border-color);
+      border-radius: 4px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .auth-method-option:hover,
+    .recovery-option:hover {
+      border-color: var(--accent);
+    }
+
+    .auth-method-option.selected,
+    .recovery-option.selected {
+      border-color: var(--level-selected-border);
+      background: var(--level-selected-bg);
+    }
+
+    .auth-method-option input[type="checkbox"],
+    .recovery-option input[type="checkbox"] {
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .auth-method-option .level-info,
+    .recovery-option .level-info {
+      flex: 1;
+    }
+
+    .auth-method-option .level-name,
+    .recovery-option .level-name {
+      font-weight: 600;
+      font-size: 14px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .auth-method-option .level-desc,
+    .recovery-option .level-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    #auth-methods-section,
+    #account-recovery-section {
+      display: none;
+    }
+
+    #auth-methods-section.visible,
+    #account-recovery-section.visible {
+      display: block;
+    }
+
+    .auth-methods-container,
+    .recovery-container {
+      display: grid;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      padding: 8px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--disabled-bg);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e0e0e6;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Progress */
+    #progress-section {
+      display: none;
+    }
+
+    #progress-section.visible {
+      display: block;
+    }
+
+    .progress-bar-container {
+      background: var(--disabled-bg);
+      border-radius: 4px;
+      overflow: hidden;
+      height: 24px;
+      margin: 12px 0;
+    }
+
+    .progress-bar {
+      background: var(--accent);
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      transition: width 0.2s;
+    }
+
+    .progress-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .completion-message {
+      font-size: 14px;
+      color: var(--success);
+      font-weight: 500;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1>Storage Encryption</h1>
+      <p>Configure encryption settings for browser storage profiles.</p>
+    </div>
+
+    <!-- Profile Selection -->
+    <div class="card" id="profile-section">
+      <h2>Profile Selection</h2>
+      <table class="profile-table">
+        <thead>
+          <tr>
+            <th>Profile Name</th>
+            <th>Status</th>
+            <th>Active Levels</th>
+          </tr>
+        </thead>
+        <tbody id="profile-table-body">
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Encryption Status -->
+    <div class="card" id="encryption-status">
+      <h2>Encryption Status</h2>
+      <div id="status-content" class="status-detail"></div>
+    </div>
+
+    <!-- Security Levels -->
+    <div class="card" id="levels-section">
+      <h2>Security / Convenience Levels</h2>
+      <div class="levels-container" id="levels-container">
+      </div>
+    </div>
+
+    <!-- Authentication Methods -->
+    <div class="card" id="auth-methods-section">
+      <h2>Authentication Methods</h2>
+      <div class="auth-methods-container" id="auth-methods-container">
+      </div>
+    </div>
+
+    <!-- Account Recovery -->
+    <div class="card" id="account-recovery-section">
+      <h2>Account Recovery</h2>
+      <div class="recovery-container" id="recovery-container">
+      </div>
+    </div>
+
+    <!-- Encryption Mode -->
+    <div class="card" id="actions-section">
+      <h2>Encryption Mode</h2>
+      <div class="button-group">
+        <button class="btn btn-primary" id="btn-encrypt-lazy" disabled>Encrypt Lazily</button>
+        <button class="btn btn-secondary" id="btn-encrypt-now" disabled>Encrypt Now</button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="card" id="progress-section">
+      <h2>Encryption Progress</h2>
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <div class="progress-text" id="progress-text">0%</div>
+      <div class="completion-message" id="completion-message"></div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // --- Configuration (overridable by tests) ---
+      var config = {
+        encryptionDuration: 3000,
+        progressInterval: 50
+      };
+      window.__APP_CONFIG__ = config;
+
+      // --- Mock Data ---
+      var profiles = [
+        { id: "default", name: "Default (Current)", encrypted: false, levels: [] },
+        { id: "work", name: "Work", encrypted: true, levels: [2], auth: ["account"] },
+        { id: "testing", name: "Testing", encrypted: false, levels: [] },
+        { id: "guest", name: "Guest", encrypted: false, levels: [] }
+      ];
+
+      var levelDefinitions = [
+        {
+          id: 0,
+          name: "Level 0 — Unencrypted",
+          desc: "Storage is not encrypted. Any process or user with file system access can read your data.",
+          warning: null
+        },
+        {
+          id: 1,
+          name: "Level 1 — OS-Level Protection",
+          desc: "Data is encrypted at rest using an OS-managed key. Accessible after OS login without additional prompts. Any process running under your OS user account could access the data.",
+          warning: "No extra password required — convenience at the cost of per-process isolation."
+        },
+        {
+          id: 2,
+          name: "Level 2 — Firefox Credential Store",
+          desc: "Data is encrypted with a key managed by Firefox. Only the Firefox process running under your OS user account can access it. A root/admin account could theoretically still access the key.",
+          warning: "Stronger isolation than OS-level, but a compromised root account may still recover the key."
+        },
+        {
+          id: 3,
+          name: "Level 3 — Strict Mode",
+          desc: "Data is encrypted with a key that is never stored persistently. If you lose your authentication credentials, the encrypted data is irrecoverable.",
+          warning: "You lose your credentials, you lose your data. No recovery is possible without a valid authentication method."
+        }
+      ];
+
+      // --- Auth Method Definitions ---
+      var authMethodDefinitions = [
+        { id: "none", name: "None", desc: "No additional authentication. The encryption key is derived automatically." },
+        { id: "account", name: "Account Login", desc: "Use a connected account (e.g. Firefox Account) to authenticate and derive the key." },
+        { id: "profile-password", name: "Profile-Specific Password", desc: "Set a password unique to this profile. Required each time the profile is opened." },
+        { id: "primary-password", name: "Primary Password", desc: "Use Firefox's Primary Password to protect the encryption key." },
+        { id: "hardware", name: "Hardware Key", desc: "Use a hardware security token (e.g. FIDO2/YubiKey) for key derivation." }
+      ];
+
+      // --- Recovery Account Definitions ---
+      var recoveryAccountDefinitions = [
+        { id: "firefox-account", name: "Firefox Account", desc: "Sync your recovery key to your Firefox Account for cross-device recovery." },
+        { id: "google-account", name: "Google Account", desc: "Store a recovery key backup in your Google Account." },
+        { id: "email-backup", name: "Email Backup", desc: "Send an encrypted recovery key to your email address." }
+      ];
+
+      // --- State ---
+      var state = {
+        selectedProfileId: "default",
+        selectedLevels: new Set(),
+        selectedAuthMethods: new Set(["none"]),
+        selectedRecoveryAccounts: new Set(),
+        encrypting: false,
+        encryptionProgress: 0,
+        encryptionMode: null,
+        encryptionComplete: false
+      };
+      window.__APP_STATE__ = state;
+
+      // --- Level Exclusivity Logic ---
+      function isLevelDisabled(lvl) {
+        var selected = state.selectedLevels;
+
+        // If Level 0 is selected, all others disabled
+        if (selected.has(0) && lvl !== 0) return true;
+
+        // If Level 3 is selected, all others disabled
+        if (selected.has(3) && lvl !== 3) return true;
+
+        // If any non-0 is selected, Level 0 disabled
+        if (lvl === 0) {
+          for (var s of selected) {
+            if (s !== 0) return true;
+          }
+        }
+
+        // If any non-3 is selected, Level 3 disabled
+        if (lvl === 3) {
+          for (var s of selected) {
+            if (s !== 3) return true;
+          }
+        }
+
+        // Level 1 and Level 2 are mutually exclusive
+        if (lvl === 1 && selected.has(2)) return true;
+        if (lvl === 2 && selected.has(1)) return true;
+
+        return false;
+      }
+
+      // --- Rendering ---
+      function renderAll() {
+        renderProfileTable();
+        renderEncryptionStatus();
+        renderLevels();
+        renderAuthMethods();
+        renderRecovery();
+        renderButtons();
+        renderProgress();
+      }
+
+      function renderProfileTable() {
+        var tbody = document.getElementById("profile-table-body");
+        var html = "";
+        profiles.forEach(function(p) {
+          var checked = state.selectedProfileId === p.id ? "checked" : "";
+          var statusClass = p.encrypted ? "encrypted" : "not-encrypted";
+          var statusText = p.encrypted ? "Encrypted" : "Not encrypted";
+          var levelsText = p.encrypted && p.levels.length > 0
+            ? p.levels.map(function(l) { return "Level " + l; }).join(", ")
+            : "—";
+          html += '<tr data-profile-id="' + p.id + '">' +
+            '<td><label><input type="radio" name="profile" value="' + p.id + '" ' + checked + '> ' + p.name + '</label></td>' +
+            '<td><span class="status-badge ' + statusClass + '">' + statusText + '</span></td>' +
+            '<td class="active-levels">' + levelsText + '</td>' +
+            '</tr>';
+        });
+        tbody.innerHTML = html;
+      }
+
+      function renderEncryptionStatus() {
+        var section = document.getElementById("encryption-status");
+        var content = document.getElementById("status-content");
+        var profile = profiles.find(function(p) { return p.id === state.selectedProfileId; });
+
+        if (!profile) {
+          section.classList.remove("visible");
+          return;
+        }
+
+        section.classList.add("visible");
+
+        if (profile.encrypted) {
+          var levelsStr = profile.levels.map(function(l) { return "Level " + l; }).join(", ");
+          content.innerHTML = '<strong>' + profile.name + '</strong> is currently <span class="status-badge encrypted">Encrypted</span> with ' + levelsStr + '.';
+        } else {
+          content.innerHTML = '<strong>' + profile.name + '</strong> is currently <span class="status-badge not-encrypted">Not encrypted</span>. Select security levels below to configure encryption.';
+        }
+      }
+
+      function renderLevels() {
+        var container = document.getElementById("levels-container");
+        var html = "";
+        levelDefinitions.forEach(function(lvl) {
+          var disabled = isLevelDisabled(lvl.id);
+          var selected = state.selectedLevels.has(lvl.id);
+          var classes = "level-option";
+          if (selected) classes += " selected";
+          if (disabled && !selected) classes += " disabled";
+
+          var checkboxAttrs = 'type="checkbox" data-level="' + lvl.id + '"';
+          if (selected) checkboxAttrs += " checked";
+          if (disabled && !selected) checkboxAttrs += " disabled";
+
+          html += '<div class="' + classes + '" data-level-id="' + lvl.id + '">' +
+            '<input ' + checkboxAttrs + '>' +
+            '<div class="level-info">' +
+            '<span class="level-name">' + lvl.name + '</span>' +
+            '<span class="level-desc">' + lvl.desc + '</span>' +
+            (lvl.warning ? '<span class="level-warning">' + lvl.warning + '</span>' : '') +
+            '</div></div>';
+        });
+        container.innerHTML = html;
+      }
+
+      function renderButtons() {
+        var btnNow = document.getElementById("btn-encrypt-now");
+        var btnLazy = document.getElementById("btn-encrypt-lazy");
+        var hasLevels = state.selectedLevels.size > 0;
+        var canEncrypt = false;
+
+        if (hasLevels && !state.encrypting) {
+          if (state.selectedLevels.has(0)) {
+            // Level 0 — allow (remove encryption)
+            canEncrypt = true;
+          } else if (state.selectedLevels.has(3)) {
+            // Strict mode — need at least one non-"none" auth method
+            var hasNonNone = false;
+            state.selectedAuthMethods.forEach(function(m) {
+              if (m !== "none") hasNonNone = true;
+            });
+            canEncrypt = hasNonNone;
+          } else {
+            // Level 1 or 2 — enabled regardless of auth method
+            canEncrypt = true;
+          }
+        }
+
+        btnNow.disabled = !canEncrypt;
+        btnLazy.disabled = !canEncrypt;
+      }
+
+      function renderProgress() {
+        var section = document.getElementById("progress-section");
+        var bar = document.getElementById("progress-bar");
+        var text = document.getElementById("progress-text");
+        var msg = document.getElementById("completion-message");
+
+        if (state.encrypting || state.encryptionComplete) {
+          section.classList.add("visible");
+        } else {
+          section.classList.remove("visible");
+          return;
+        }
+
+        bar.style.width = state.encryptionProgress + "%";
+        text.textContent = Math.round(state.encryptionProgress) + "%";
+
+        if (state.encryptionComplete) {
+          msg.textContent = "Encryption complete! Profile has been encrypted successfully.";
+        } else {
+          msg.textContent = "";
+        }
+      }
+
+      function renderAuthMethods() {
+        var section = document.getElementById("auth-methods-section");
+        var container = document.getElementById("auth-methods-container");
+
+        // Hide when Level 0 selected or no level selected
+        var show = state.selectedLevels.size > 0 && !state.selectedLevels.has(0);
+        if (show) {
+          section.classList.add("visible");
+        } else {
+          section.classList.remove("visible");
+          return;
+        }
+
+        var html = "";
+        authMethodDefinitions.forEach(function(method) {
+          var selected = state.selectedAuthMethods.has(method.id);
+          var classes = "auth-method-option";
+          if (selected) classes += " selected";
+
+          var checkboxAttrs = 'type="checkbox" data-auth-method="' + method.id + '"';
+          if (selected) checkboxAttrs += " checked";
+
+          html += '<div class="' + classes + '" data-auth-method-id="' + method.id + '">' +
+            '<input ' + checkboxAttrs + '>' +
+            '<div class="level-info">' +
+            '<span class="level-name">' + method.name + '</span>' +
+            '<span class="level-desc">' + method.desc + '</span>' +
+            '</div></div>';
+        });
+        container.innerHTML = html;
+      }
+
+      function renderRecovery() {
+        var section = document.getElementById("account-recovery-section");
+        var container = document.getElementById("recovery-container");
+
+        var show = state.selectedLevels.size > 0 && !state.selectedLevels.has(0);
+        if (show) {
+          section.classList.add("visible");
+        } else {
+          section.classList.remove("visible");
+          return;
+        }
+
+        var html = "";
+        recoveryAccountDefinitions.forEach(function(acct) {
+          var selected = state.selectedRecoveryAccounts.has(acct.id);
+          var classes = "recovery-option";
+          if (selected) classes += " selected";
+
+          var checkboxAttrs = 'type="checkbox" data-recovery-account="' + acct.id + '"';
+          if (selected) checkboxAttrs += " checked";
+
+          html += '<div class="' + classes + '" data-recovery-account-id="' + acct.id + '">' +
+            '<input ' + checkboxAttrs + '>' +
+            '<div class="level-info">' +
+            '<span class="level-name">' + acct.name + '</span>' +
+            '<span class="level-desc">' + acct.desc + '</span>' +
+            '</div></div>';
+        });
+        container.innerHTML = html;
+      }
+
+      // --- Event Handlers ---
+      document.getElementById("profile-table-body").addEventListener("change", function(e) {
+        if (e.target.type === "radio") {
+          state.selectedProfileId = e.target.value;
+          state.selectedLevels.clear();
+          state.selectedAuthMethods.clear();
+          state.selectedAuthMethods.add("none");
+          state.selectedRecoveryAccounts.clear();
+          state.encryptionComplete = false;
+          state.encryptionProgress = 0;
+          state.encrypting = false;
+          renderAll();
+        }
+      });
+
+      document.getElementById("levels-container").addEventListener("click", function(e) {
+        if (state.encrypting) return;
+
+        var option = e.target.closest(".level-option");
+        if (!option) return;
+
+        var levelId = parseInt(option.getAttribute("data-level-id"), 10);
+
+        // Check if this level is disabled
+        if (isLevelDisabled(levelId) && !state.selectedLevels.has(levelId)) return;
+
+        // Toggle
+        if (state.selectedLevels.has(levelId)) {
+          state.selectedLevels.delete(levelId);
+        } else {
+          // Level 0 and Level 3 are totally exclusive — clear everything else
+          if (levelId === 0 || levelId === 3) {
+            state.selectedLevels.clear();
+          }
+          state.selectedLevels.add(levelId);
+        }
+
+        // Reset auth methods and recovery when level changes
+        state.selectedAuthMethods.clear();
+        state.selectedAuthMethods.add("none");
+        state.selectedRecoveryAccounts.clear();
+
+        renderAll();
+      });
+
+      document.getElementById("auth-methods-container").addEventListener("click", function(e) {
+        if (state.encrypting) return;
+
+        var option = e.target.closest(".auth-method-option");
+        if (!option) return;
+
+        var methodId = option.getAttribute("data-auth-method-id");
+        var isStrict = state.selectedLevels.has(3);
+
+        if (state.selectedAuthMethods.has(methodId)) {
+          // Deselect — but don't allow empty set, fall back to "none"
+          state.selectedAuthMethods.delete(methodId);
+          if (state.selectedAuthMethods.size === 0) {
+            state.selectedAuthMethods.add("none");
+          }
+        } else {
+          if (isStrict) {
+            // Strict mode: mutually exclusive
+            state.selectedAuthMethods.clear();
+            state.selectedAuthMethods.add(methodId);
+          } else {
+            // Levels 1/2: multi-select with none toggle
+            if (methodId === "none") {
+              state.selectedAuthMethods.clear();
+              state.selectedAuthMethods.add("none");
+            } else {
+              state.selectedAuthMethods.delete("none");
+              state.selectedAuthMethods.add(methodId);
+            }
+          }
+        }
+
+        renderAll();
+      });
+
+      document.getElementById("recovery-container").addEventListener("click", function(e) {
+        if (state.encrypting) return;
+
+        var option = e.target.closest(".recovery-option");
+        if (!option) return;
+
+        var accountId = option.getAttribute("data-recovery-account-id");
+
+        if (state.selectedRecoveryAccounts.has(accountId)) {
+          state.selectedRecoveryAccounts.delete(accountId);
+        } else {
+          state.selectedRecoveryAccounts.add(accountId);
+        }
+
+        renderAll();
+      });
+
+      document.getElementById("btn-encrypt-now").addEventListener("click", function() {
+        startEncryption("now");
+      });
+
+      document.getElementById("btn-encrypt-lazy").addEventListener("click", function() {
+        startEncryption("lazy");
+      });
+
+      function startEncryption(mode) {
+        if (state.encrypting || state.selectedLevels.size === 0) return;
+
+        state.encrypting = true;
+        state.encryptionMode = mode;
+        state.encryptionProgress = 0;
+        state.encryptionComplete = false;
+        renderAll();
+
+        var duration = config.encryptionDuration;
+        var interval = config.progressInterval;
+        var steps = duration / interval;
+        var increment = 100 / steps;
+        var currentProgress = 0;
+
+        var timer = setInterval(function() {
+          currentProgress += increment;
+          if (currentProgress >= 100) {
+            currentProgress = 100;
+            clearInterval(timer);
+            state.encryptionProgress = 100;
+            state.encrypting = false;
+            state.encryptionComplete = true;
+
+            // Update the profile
+            var profile = profiles.find(function(p) { return p.id === state.selectedProfileId; });
+            if (profile) {
+              profile.encrypted = true;
+              profile.levels = Array.from(state.selectedLevels).sort();
+            }
+
+            renderAll();
+          } else {
+            state.encryptionProgress = currentProgress;
+            renderAll();
+          }
+        }, interval);
+      }
+
+      // --- Initial Render ---
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
