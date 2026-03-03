@@ -323,6 +323,22 @@
       cursor: not-allowed;
     }
 
+    /* Encrypt Options */
+    .encrypt-options {
+      display: flex;
+      gap: 16px;
+    }
+
+    .encrypt-option {
+      flex: 1;
+    }
+
+    .encrypt-option-desc {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
     /* Progress */
     #progress-section {
       display: none;
@@ -416,9 +432,15 @@
     <!-- Encryption Mode -->
     <div class="card" id="actions-section">
       <h2>Encryption Mode</h2>
-      <div class="button-group">
-        <button class="btn btn-primary" id="btn-encrypt-lazy" disabled>Encrypt Lazily</button>
-        <button class="btn btn-secondary" id="btn-encrypt-now" disabled>Encrypt Now</button>
+      <div class="encrypt-options">
+        <div class="encrypt-option">
+          <button class="btn btn-primary" id="btn-encrypt-lazy" disabled>Encrypt Lazily</button>
+          <p class="encrypt-option-desc">Encrypts slowly in the background so you can keep working. The browser remains fully responsive.</p>
+        </div>
+        <div class="encrypt-option">
+          <button class="btn btn-secondary" id="btn-encrypt-now" disabled>Encrypt Now</button>
+          <p class="encrypt-option-desc">Uses all available resources to encrypt as fast as possible. The browser may be unresponsive until complete.</p>
+        </div>
       </div>
     </div>
 
